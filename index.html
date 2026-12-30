@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101411">
+    <title>Orientation Lab</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8m0-12.8L5.6 18.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              <circle cx="12" cy="12" r="3" fill="currentColor"/>
+            </svg>
+          </span>
+          <span>Sensor tools</span>
+        </div>
+        <span class="header-note">A small device API test bench</span>
+      </header>
+
+      <main>
+        <section class="intro" aria-labelledby="page-title">
+          <div>
+            <div class="eyebrow">Browser API / 001</div>
+            <h1 id="page-title">Orientation lab</h1>
+            <p>Read live device orientation angles, inspect sensor access, and view a compass heading when your device can provide one.</p>
+          </div>
+        </section>
+
+        <section class="panel" aria-label="Device orientation tester">
+          <div class="visual-panel">
+            <div class="panel-heading">
+              <h2>Device preview</h2>
+              <span class="status" id="status" data-state="idle" role="status" aria-live="polite">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="status-text">Not listening</span>
+              </span>
+            </div>
+            <div class="compass-widget">
+              <div class="compass-heading-row">
+                <span class="label">Compass</span>
+                <span class="compass-source" id="compass-source">Waiting for sensor</span>
+              </div>
+              <div class="compass-dial" id="compass-dial" data-available="false" role="img" aria-label="Compass heading unavailable">
+                <span class="compass-cardinal compass-north" aria-hidden="true">N</span>
+                <span class="compass-cardinal compass-east" aria-hidden="true">E</span>
+                <span class="compass-cardinal compass-south" aria-hidden="true">S</span>
+                <span class="compass-cardinal compass-west" aria-hidden="true">W</span>
+                <span class="compass-needle" id="compass-needle" aria-hidden="true"></span>
+                <span class="compass-center" aria-hidden="true"></span>
+              </div>
+              <div class="compass-reading">
+                <div><span class="compass-value" id="compass-heading">--</span><span class="unit">°</span></div>
+                <span class="compass-direction" id="compass-direction">Waiting for heading</span>
+              </div>
+            </div>
+            <div class="stage" aria-hidden="true">
+              <div class="device" id="device">
+                <div class="device-screen">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <path d="M24 6v36M6 24h36M11.3 11.3l25.4 25.4m0-25.4L11.3 36.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".65"/>
+                    <circle cx="24" cy="24" r="5" fill="currentColor"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <p class="visual-caption">The preview tilts with beta and gamma. Compass uses device heading when available, or absolute orientation data; relative alpha alone cannot identify north.</p>
+          </div>
+
+          <div class="data-panel">
+            <div class="panel-heading">
+              <h2>Live event data</h2>
+              <span class="eyebrow" id="event-count">0 events</span>
+            </div>
+
+            <div class="metrics" aria-label="Orientation angles">
+              <div class="metric">
+                <span class="label">Alpha</span>
+                <span class="value"><span id="alpha">--</span><span class="unit">°</span></span>
+              </div>
+              <div class="metric">
+                <span class="label">Beta</span>
+                <span class="value"><span id="beta">--</span><span class="unit">°</span></span>
+              </div>
+              <div class="metric">
+                <span class="label">Gamma</span>
+                <span class="value"><span id="gamma">--</span><span class="unit">°</span></span>
+              </div>
+            </div>
+
+            <dl class="details">
+              <div class="detail">
+                <dt>Absolute</dt>
+                <dd id="absolute">--</dd>
+              </div>
+              <div class="detail">
+                <dt>Last event</dt>
+                <dd id="last-event">--</dd>
+              </div>
+              <div class="detail">
+                <dt>Secure context</dt>
+                <dd id="secure-context">Checking…</dd>
+              </div>
+            </dl>
+
+            <div class="actions">
+              <button class="button button-primary" id="start-button" type="button">Start listening</button>
+              <button class="button button-secondary" id="stop-button" type="button" hidden>Stop</button>
+            </div>
+            <p class="hint" id="hint"><strong>On iPhone or iPad?</strong> Open this page in Safari over HTTPS, then tap Start and allow motion access if prompted.</p>
+          </div>
+        </section>
+      </main>
+
+      <footer>
+        <span>Sensor values stay in this page and are not sent anywhere.</span>
+        <span>Requires a device/browser with orientation sensors.</span>
+      </footer>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
