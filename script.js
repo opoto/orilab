@@ -1,4 +1,4 @@
-const $ = $.bind(document);
+const $ = document.querySelector.bind(document);
 const statusElement = $("#status");
 const statusText = $("#status-text");
 const startButton = $("#start-button");
