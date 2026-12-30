@@ -6,7 +6,7 @@ const stopButton = $("#stop-button");
 const hint = $("#hint");
 const device = $("#device");
 const compassDial = $("#compass-dial");
-const compassNeedle = $("#compass-needle");
+const compassRose = $("#compass-rose");
 const compassHeading = $("#compass-heading");
 const compassDirection = $("#compass-direction");
 const compassSource = $("#compass-source");
@@ -21,6 +21,7 @@ const readingElements = {
 
 let listening = false;
 let receivedEvents = 0;
+let compassRoseRotation = 0;
 
 function setStatus(state, message) {
   statusElement.dataset.state = state;
@@ -35,25 +36,35 @@ function normalizeHeading(value) {
   return ((value % 360) + 360) % 360;
 }
 
-function updateCompass(event) {
+function setCompassRoseHeading(heading) {
+  const currentHeading = normalizeHeading(compassRoseRotation);
+  const targetHeading = normalizeHeading(-heading);
+  const difference = ((targetHeading - currentHeading + 540) % 360) - 180;
+  compassRoseRotation += difference;
+  compassRose.style.setProperty("--heading", `${compassRoseRotation}deg`);
+}
+
+function updateCompass(event, isAbsoluteEvent = false) {
   let heading;
   let source;
 
   if (Number.isFinite(event.webkitCompassHeading)) {
     heading = normalizeHeading(event.webkitCompassHeading);
     source = "Platform compass";
-  } else if (event.absolute && Number.isFinite(event.alpha)) {
+  } else if ((isAbsoluteEvent || event.absolute) && Number.isFinite(event.alpha)) {
     heading = normalizeHeading(360 - event.alpha);
     source = "Absolute orientation";
   }
 
   if (heading === undefined) {
-    compassHeading.textContent = "--";
-    compassDirection.textContent = "North reference unavailable";
-    compassSource.textContent = "Relative only";
-    compassNeedle.style.setProperty("--heading", "0deg");
-    compassDial.dataset.available = "false";
-    compassDial.setAttribute("aria-label", "Compass heading unavailable; sensor data is relative");
+    if (compassDial.dataset.available === "false") {
+      compassHeading.textContent = "--";
+      compassDirection.textContent = "North reference unavailable";
+      compassSource.textContent = "Relative only";
+      compassRoseRotation = 0;
+      compassRose.style.setProperty("--heading", `${compassRoseRotation}deg`);
+      compassDial.setAttribute("aria-label", "Compass heading unavailable; sensor data is relative");
+    }
     return;
   }
 
@@ -63,7 +74,7 @@ function updateCompass(event) {
   compassHeading.textContent = String(roundedHeading);
   compassDirection.textContent = direction;
   compassSource.textContent = source;
-  compassNeedle.style.setProperty("--heading", `${heading}deg`);
+  setCompassRoseHeading(heading);
   compassDial.dataset.available = "true";
   compassDial.setAttribute("aria-label", `Compass heading ${roundedHeading} degrees ${direction}`);
 }
@@ -88,9 +99,14 @@ function handleOrientation(event) {
   if (receivedEvents === 1) setStatus("listening", "Receiving events");
 }
 
+function handleAbsoluteOrientation(event) {
+  updateCompass(event, true);
+}
+
 function stopListening() {
   if (!listening) return;
   window.removeEventListener("deviceorientation", handleOrientation);
+  window.removeEventListener("deviceorientationabsolute", handleAbsoluteOrientation);
   listening = false;
   startButton.hidden = false;
   stopButton.hidden = true;
@@ -127,11 +143,12 @@ async function startListening() {
     receivedEvents = 0;
     eventCount.textContent = "0 events";
     window.addEventListener("deviceorientation", handleOrientation);
+    window.addEventListener("deviceorientationabsolute", handleAbsoluteOrientation);
     listening = true;
     startButton.hidden = true;
     stopButton.hidden = false;
     setStatus("listening", "Waiting for sensor");
-    hint.textContent = "Listening for deviceorientation events. Move or tilt your device to see the readings update.";
+    hint.textContent = "Listening for deviceorientation events. Move or tilt your device to see the readings update. If the compass heading is unavailable, check this site's motion sensor permission in Brave settings.";
   } catch (error) {
     setStatus("error", "Could not start");
     hint.textContent = error instanceof Error
