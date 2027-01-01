@@ -174,7 +174,6 @@ async function requestOrientationPermission() {
       return;
     }
 
-    console.log("Motion access granted");
     startListening();
     permissionButton.hidden = true;
     setPermissionStatus("granted");
@@ -209,6 +208,5 @@ if (!window.isSecureContext) {
     requestOrientationPermission();
   } else {
     setPermissionStatus("not needed");
-    console.log("Motion access does not require permission");
   }
 }
