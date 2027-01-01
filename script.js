@@ -28,6 +28,12 @@ function setStatus(state, message) {
   statusText.textContent = message;
 }
 
+function showStopButton() {
+  startButton.hidden = true;
+  stopButton.hidden = false;
+  setStatus("listening", "Receiving events");
+}
+
 function formatAngle(value) {
   return value === null ? "null" : `${Math.round(value * 10) / 10}`;
 }
@@ -96,11 +102,12 @@ function handleOrientation(event) {
     device.style.setProperty("--gamma", `${gamma}deg`);
   }
 
-  if (receivedEvents === 1) setStatus("listening", "Receiving events");
+  if (receivedEvents === 1) showStopButton();
 }
 
 function handleAbsoluteOrientation(event) {
   updateCompass(event, true);
+  showStopButton();
 }
 
 function stopListening() {
@@ -164,4 +171,11 @@ $("#secure-context").textContent = window.isSecureContext ? "Yes" : "No";
 
 if (!window.isSecureContext) {
   hint.textContent = "This page is not in a secure context. Open it over HTTPS (or localhost) to access device sensors.";
+}
+
+if (window.isSecureContext && "DeviceOrientationEvent" in window) {
+  window.addEventListener("deviceorientation", handleOrientation);
+  window.addEventListener("deviceorientationabsolute", handleAbsoluteOrientation);
+  listening = true;
+  setStatus("listening", "Waiting for sensor");
 }
