@@ -340,6 +340,11 @@ h1 {
   margin: 0;
 }
 
+.permission-status {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 .button {
   min-height: 46px;
   padding: 0 20px;

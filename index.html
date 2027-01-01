@@ -14,8 +14,8 @@
           <div>
             <h1 id="page-title">Orientation lab</h1>
             <div class="actions intro-actions">
-              <button class="button button-primary" id="start-button" type="button">Start listening</button>
-              <button class="button button-secondary" id="stop-button" type="button" hidden>Stop</button>
+              <button class="button button-primary" id="permission-button" type="button" hidden>Request permission</button>
+              <span class="permission-status" id="permission-status" role="status" aria-live="polite" hidden></span>
             </div>
           </div>
         </section>
@@ -98,7 +98,7 @@
               </div>
             </dl>
 
-            <p class="hint" id="hint"><strong>On iPhone or iPad?</strong> Open this page in Safari over HTTPS, then tap Start and allow motion access if prompted.</p>
+            <p class="hint" id="hint">Orientation events start automatically when available. If motion access is blocked, use Request permission when the button appears.</p>
           </div>
         </section>
       </main>

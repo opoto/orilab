@@ -1,8 +1,10 @@
 const $ = document.querySelector.bind(document);
 const statusElement = $("#status");
 const statusText = $("#status-text");
-const startButton = $("#start-button");
-const stopButton = $("#stop-button");
+const permissionButton = $("#permission-button");
+const permissionStatus = $("#permission-status");
+const OrientationEvent = window.DeviceOrientationEvent;
+const canRequestPermission = typeof OrientationEvent?.requestPermission === "function";
 const hint = $("#hint");
 const device = $("#device");
 const compassDial = $("#compass-dial");
@@ -19,8 +21,9 @@ const readingElements = {
   lastEvent: $("#last-event")
 };
 
-let listening = false;
 let receivedEvents = 0;
+let hasReceivedEvents = false;
+let listening = false;
 let compassRoseRotation = 0;
 
 function setStatus(state, message) {
@@ -28,10 +31,30 @@ function setStatus(state, message) {
   statusText.textContent = message;
 }
 
-function showStopButton() {
-  startButton.hidden = true;
-  stopButton.hidden = false;
+function setPermissionStatus(state) {
+  permissionStatus.textContent = `Permission: ${state}`;
+  permissionStatus.hidden = false;
+}
+
+function showReceivingStatus() {
+  permissionButton.hidden = true;
+  setPermissionStatus(canRequestPermission ? "granted" : "not needed");
   setStatus("listening", "Receiving events");
+}
+
+function startListening() {
+  if (listening) return;
+  window.addEventListener("deviceorientation", handleOrientation);
+  window.addEventListener("deviceorientationabsolute", handleAbsoluteOrientation);
+  listening = true;
+}
+
+function stopListening() {
+  if (!listening) return;
+  window.removeEventListener("deviceorientation", handleOrientation);
+  window.removeEventListener("deviceorientationabsolute", handleAbsoluteOrientation);
+  listening = false;
+  hasReceivedEvents = false;
 }
 
 function formatAngle(value) {
@@ -86,6 +109,8 @@ function updateCompass(event, isAbsoluteEvent = false) {
 }
 
 function handleOrientation(event) {
+  const isFirstEvent = !hasReceivedEvents;
+  hasReceivedEvents = true;
   receivedEvents += 1;
   eventCount.textContent = `${receivedEvents} ${receivedEvents === 1 ? "event" : "events"}`;
   readingElements.alpha.textContent = formatAngle(event.alpha);
@@ -102,80 +127,88 @@ function handleOrientation(event) {
     device.style.setProperty("--gamma", `${gamma}deg`);
   }
 
-  if (receivedEvents === 1) showStopButton();
+  if (isFirstEvent) showReceivingStatus();
 }
 
 function handleAbsoluteOrientation(event) {
+  const isFirstEvent = !hasReceivedEvents;
+  hasReceivedEvents = true;
   updateCompass(event, true);
-  showStopButton();
+  if (isFirstEvent) showReceivingStatus();
 }
 
-function stopListening() {
-  if (!listening) return;
-  window.removeEventListener("deviceorientation", handleOrientation);
-  window.removeEventListener("deviceorientationabsolute", handleAbsoluteOrientation);
-  listening = false;
-  startButton.hidden = false;
-  stopButton.hidden = true;
-  setStatus("idle", "Not listening");
-  hint.textContent = "Stopped listening. The last sensor readings are retained until you start again.";
+function showPermissionFailure(status, message, permissionState) {
+  if (hasReceivedEvents) {
+    showReceivingStatus();
+    return;
+  }
+
+  permissionButton.hidden = false;
+  permissionStatus.hidden = permissionState === undefined;
+  if (permissionState !== undefined) setPermissionStatus(permissionState);
+  setStatus("error", status);
+  hint.textContent = message;
 }
 
-async function startListening() {
+async function requestOrientationPermission() {
   if (!window.isSecureContext) {
     setStatus("error", "Secure context required");
     hint.textContent = "This page is not in a secure context. Open it over HTTPS (or localhost) to access device sensors.";
     return;
   }
 
-  if (!("DeviceOrientationEvent" in window)) {
-    setStatus("error", "Not supported");
-    hint.textContent = "This browser does not expose the DeviceOrientationEvent API.";
-    startButton.disabled = true;
+  if (!canRequestPermission) {
+    permissionButton.hidden = true;
+    setPermissionStatus("not needed");
     return;
   }
 
+  permissionButton.disabled = true;
+  setPermissionStatus("checking");
+  setStatus("idle", "Requesting permission");
   try {
-    const OrientationEvent = window.DeviceOrientationEvent;
-    if (typeof OrientationEvent.requestPermission === "function") {
-      setStatus("idle", "Requesting permission");
-      const permission = await OrientationEvent.requestPermission();
-      if (permission !== "granted") {
-        setStatus("error", "Permission denied");
-        hint.textContent = "Motion access was not granted. Check this site's browser settings, then try again.";
-        return;
-      }
+    const permission = await OrientationEvent.requestPermission();
+    if (permission !== "granted") {
+      stopListening();
+      showPermissionFailure("Permission denied", "Motion access was not granted. Tap Request permission to try again.", "denied");
+      return;
     }
 
-    receivedEvents = 0;
-    eventCount.textContent = "0 events";
-    window.addEventListener("deviceorientation", handleOrientation);
-    window.addEventListener("deviceorientationabsolute", handleAbsoluteOrientation);
-    listening = true;
-    startButton.hidden = true;
-    stopButton.hidden = false;
-    setStatus("listening", "Waiting for sensor");
-    hint.textContent = "Listening for deviceorientation events. Move or tilt your device to see the readings update. If the compass heading is unavailable, check this site's motion sensor permission in Brave settings.";
+    console.log("Motion access granted");
+    startListening();
+    permissionButton.hidden = true;
+    setPermissionStatus("granted");
+    setStatus("listening", hasReceivedEvents ? "Receiving events" : "Waiting for sensor");
+    hint.textContent = "Listening for deviceorientation events. Move or tilt your device to see the readings update. If the compass heading is unavailable, check this site's motion sensor permission in browser settings.";
   } catch (error) {
-    setStatus("error", "Could not start");
-    hint.textContent = error instanceof Error
-      ? `Could not request motion access: ${error.message}`
-      : "Could not request motion access. Check browser permissions and try again.";
+    const message = error instanceof Error
+      ? `Could not request motion access: ${error.message}. Tap Request permission to try again.`
+      : "Could not request motion access. Tap Request permission to try again.";
+    showPermissionFailure("Permission request failed", message);
+  } finally {
+    permissionButton.disabled = false;
   }
 }
 
-startButton.addEventListener("click", startListening);
-stopButton.addEventListener("click", stopListening);
+permissionButton.addEventListener("click", requestOrientationPermission);
 
 $("#secure-context").textContent = window.isSecureContext ? "Yes" : "No";
 
 if (!window.isSecureContext) {
+  setPermissionStatus("not needed");
   hint.textContent = "This page is not in a secure context. Open it over HTTPS (or localhost) to access device sensors.";
-}
-
-if (window.isSecureContext && "DeviceOrientationEvent" in window) {
-  window.addEventListener("deviceorientation", handleOrientation);
-  window.addEventListener("deviceorientationabsolute", handleAbsoluteOrientation);
-  listening = true;
+} else if (!("DeviceOrientationEvent" in window)) {
+  setPermissionStatus("not needed");
+  setStatus("error", "Not supported");
+  hint.textContent = "This browser does not expose the DeviceOrientationEvent API.";
+} else {
+  startListening();
   setStatus("listening", "Waiting for sensor");
+
+  if (canRequestPermission) {
+    requestOrientationPermission();
+  } else {
+    setPermissionStatus("not needed");
+    console.log("Motion access does not require permission");
+  }
 }
