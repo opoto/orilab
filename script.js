@@ -123,7 +123,7 @@ function handleOrientation(event) {
   if (event.beta !== null && event.gamma !== null) {
     const beta = Math.max(-45, Math.min(45, event.beta));
     const gamma = Math.max(-45, Math.min(45, event.gamma));
-    device.style.setProperty("--beta", `${beta}deg`);
+    device.style.setProperty("--beta", `${-beta}deg`);
     device.style.setProperty("--gamma", `${gamma}deg`);
   }
 
